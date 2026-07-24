@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بيانات الجهاز</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; background-color: #f9f9f9; text-align: center; }
+        .card { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); max-width: 400px; margin: 0 auto; }
+        h2 { color: #0056b3; }
+        p { font-size: 18px; line-height: 1.6; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h2>تفاصيل الجهاز</h2>
+        <div id="result">جاري تحميل البيانات...</div>
+    </div>
+
+    <script>
+        // 1. ضع رابط الـ CSV اللي أخدناه من جوجل شيت هنا بين علامتين التنصيص
+        const csvUrl = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRobiMpH0NZkinGiMvwbRsBLlGVml0K7YONFJcecH8aZf2uruolpXUmONuKmaLFFdwba3ux8AoLjGu7/pub?gid=0&single=true&output=csv';
+
+        async function fetchData() {
+            // 2. بنجيب كود الجهاز من الرابط اللي اتعمله Scan
+            const urlParams = new URLSearchParams(window.location.search);
+            const deviceId = urlParams.get('id');
+
+            if (!deviceId) {
+                document.getElementById('result').innerHTML = "لم يتم التعرف على كود الجهاز.";
+                return;
+            }
+
+            try {
+                // 3. بنقرأ البيانات من الشيت
+                const response = await fetch(csvUrl);
+                const data = await response.text();
+                
+                // 4. بنفصل السطور ونبحث عن كود الجهاز
+                const rows = data.split('\n');
+                let found = false;
+
+                for (let i = 1; i < rows.length; i++) {
+                    const columns = rows[i].split(',');
+                    // بنفترض إن كود الجهاز في العمود الأول (رقم 0) والمواصفات في العمود التاني (رقم 1)
+                    if (columns[0] === deviceId) {
+                        document.getElementById('result').innerHTML = `
+                            <p><strong>كود الجهاز:</strong> ${columns[0]}</p>
+                            <p><strong>المواصفات:</strong> ${columns[1]}</p>
+                        `;
+                        found = true;
+                        break;
+                    }
+                }
+
+                if (!found) {
+                    document.getElementById('result').innerHTML = "هذا الجهاز غير مسجل في قاعدة البيانات.";
+                }
+
+            } catch (error) {
+                document.getElementById('result').innerHTML = "حدث خطأ في قراءة البيانات.";
+            }
+        }
+
+        fetchData();
+    </script>
+</body>
+</html>
